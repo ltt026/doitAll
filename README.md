@@ -12,6 +12,10 @@
 
 </div>
 
+## Where it stands
+
+**Version 0.2, early.** You can chat, switch models, keep project notes and run the demo. All of that is tested against pretend providers, **not yet with real keys**, so expect a few rough edges there. It can't read files or code folders yet.
+
 ## The idea
 
 Every AI app keeps its own copy of what you're working on, so switching means explaining it all again. Here, the project holds the context. Its notes and chats are files on your computer, and whichever model you pick reads them first.
@@ -86,12 +90,14 @@ Projects are plain files in `data/`, which Git ignores. Back that folder up your
 
 ## What's next
 
-None of this is built yet. [TODO.md](TODO.md) has the full plan.
+[TODO.md](TODO.md) has the full plan. In order:
 
-1. **Sources and code folders:** add PDFs, slides and web pages, or link a repo, and get answers that point to the page
-2. **Today page:** the next step in each project, and Continue to pick up where you stopped
-3. **Practice:** quizzes from your own material that bring back what you got wrong
-4. **Paid plans:** Claude through Claude Code, and ChatGPT through Codex
-5. **Study and research:** flashcards, reading lists, and citations only from saved sources
+1. **Real keys:** send real messages through each provider and fix what differs from the tests
+2. **LM Studio:** use its local models as well as Ollama's
+3. **Sources and code folders:** add PDFs, slides and web pages, or link a repo, and get answers that point to the page
+4. **Today page:** the next step in each project, and Continue to pick up where you stopped
+5. **Practice:** quizzes from your own material that bring back what you got wrong
+6. **Paid plans:** Claude through Claude Code, and ChatGPT through Codex
+7. **Study and research:** flashcards, reading lists, and citations only from saved sources
 
-**Status:** new. It has been tested with pretend providers, not yet with real keys.
+Connecting [Tack](https://github.com/ltt026/tack), my to-do app, waits for its first production release.
