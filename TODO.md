@@ -80,9 +80,9 @@ Hub runs each company's own command-line tool, already signed in. It never copie
 
 Tack stays the only place tasks are stored. The hub reads and changes them there, and keeps no list of its own.
 
-Needed in Tack first:
+Needed in Tack first. Both are on [its v1.0.0 checklist](https://github.com/ltt026/tack/blob/main/TODO.md#before-v100):
 
-- [ ] A key per device, so the hub can be removed without replacing the key everywhere (already on Tack's list)
+- [ ] A key per device, so the hub can be removed without replacing the key everywhere
 - [ ] A documented, stable way for other apps to read, add and finish tasks
 
 Then in the hub:
