@@ -1,12 +1,20 @@
 <div align="center">
 
-# Hub
+# doitAll
 
-**One place for my projects, with any model. When one free limit runs out, the next model answers.**
+**One hub to do all my work, with any model. When one free limit runs out, the next model answers.**
+
+![Server](https://img.shields.io/badge/server-Python_and_FastAPI-0b6b73?style=flat-square&labelColor=14211f)
+![Runs on](https://img.shields.io/badge/runs_on-your_own_computer-0b6b73?style=flat-square&labelColor=14211f)
+![License](https://img.shields.io/badge/license-MIT-7a5200?style=flat-square&labelColor=14211f)
 
 <img src="docs/hub.png" alt="Hub: projects on the left, a chat in the middle, the project's notes on the right" width="860">
 
 </div>
+
+## The idea
+
+Every AI app keeps its own copy of what you're working on, so switching means explaining it all again. Here, the project holds the context. Its notes and chats are files on your computer, and whichever model you pick reads them first.
 
 ## What it does
 
@@ -42,11 +50,22 @@ Each key is optional, and the links to get them are in `.env.example`.
 
 For local models, install [Ollama](https://ollama.com) and run `ollama pull gpt-oss:20b`. It is a 14 GB download and suits a Mac with 24 GB of memory.
 
+## How Auto picks a model
+
+It tries Gemini, then Groq, then OpenRouter, then the model on your computer. It skips one when:
+
+- today's free requests are used up, or it recently refused a request over a limit
+- the notes and message are too long for it
+- it fails before the reply starts
+- the project is private and the model is online
+
+Each reply shows which model wrote it, and which ones were skipped and why. If a model you chose yourself fails, you see the reason instead of an answer from a different one.
+
 ## Good to know
 
-- **Free means the key has no billing.** Hub can't see whether your Google or Groq account has billing turned on. Use a Google project without it.
+- **Free means the key has no billing.** The hub can't see whether your Google or Groq account has billing turned on. Use a Google project without it.
 - **Free online models may train on what you send.** New projects start private for that reason.
-- **Limits are Hub's own count.** It doesn't see use of the same keys elsewhere. If a provider refuses a request, Auto moves on anyway.
+- **Limits are the hub's own count.** It doesn't see use of the same keys elsewhere. If a provider refuses a request, Auto moves on anyway.
 - **Long chats are shortened.** Older messages are left out when a model can't fit them. The notes always go in.
 - **It only runs on this computer.** Other devices on your network can't open it.
 
@@ -64,5 +83,15 @@ Projects are plain files in `data/`, which Git ignores. Back that folder up your
 | `public/` | The page, in JavaScript |
 
 `uv run pytest` runs the tests against pretend providers. The server is Python with FastAPI.
+
+## What's next
+
+None of this is built yet. [TODO.md](TODO.md) has the full plan.
+
+1. **Sources and code folders:** add PDFs, slides and web pages, or link a repo, and get answers that point to the page
+2. **Today page:** the next step in each project, and Continue to pick up where you stopped
+3. **Practice:** quizzes from your own material that bring back what you got wrong
+4. **Paid plans:** Claude through Claude Code, and ChatGPT through Codex
+5. **Study and research:** flashcards, reading lists, and citations only from saved sources
 
 **Status:** new. It has been tested with pretend providers, not yet with real keys.
