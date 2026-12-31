@@ -17,9 +17,9 @@ The goal: open the hub, pick something, and be working within ten seconds.
 
 **Knowing what to do**
 
-- [ ] A **Today** page: the next step in each project, and what's due in Tack
+- [ ] A **Today** page: the next step in each project
 - [ ] **Continue** goes back to the last chat, with one line on where it stopped
-- [ ] **What should I do next?** suggests three things from the notes and tasks, with reasons
+- [ ] **What should I do next?** suggests three things from the notes, with reasons
 - [ ] Type a thought from any screen and file it under a project later
 
 **Doing it**
@@ -32,7 +32,6 @@ The goal: open the hub, pick something, and be working within ten seconds.
 **Stopping**
 
 - [ ] **Done for now** drafts the notes and the next step, ready to approve
-- [ ] Mark a Tack task done from the hub
 
 ## Study, practice and research
 
@@ -74,6 +73,29 @@ Hub runs each company's own command-line tool, already signed in. It never copie
 - [ ] Remove `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` when starting these tools, so they can't bill an API account by mistake
 - [ ] Start them in an empty folder with no permission to edit files or run commands
 - [ ] Claude Enterprise: check the organization's rules first. If allowed, only for projects marked as belonging to it
+
+## Tack
+
+**Waiting for:** Tack's first production release, meaning a GitHub release tagged `v1.0.0` or later. The automatic Mac build doesn't count. Until then its data format can still change, so nothing above should depend on it.
+
+Tack stays the only place tasks are stored. The hub reads and changes them there, and keeps no list of its own.
+
+Needed in Tack first. Both are on [its v1.0.0 checklist](https://github.com/ltt026/tack/blob/main/TODO.md#before-v100):
+
+- [ ] A key per device, so the hub can be removed without replacing the key everywhere
+- [ ] A documented, stable way for other apps to read, add and finish tasks
+
+Then in the hub:
+
+- [ ] Connect with a pairing code, and disconnect in one click
+- [ ] Match each project to a Tack list
+- [ ] Show what's due on the Today page and in each project
+- [ ] Add a task from a chat, and finish one from the hub
+- [ ] **Start** on a Tack task opens a chat with that task loaded
+- [ ] Use tasks in **What should I do next?**
+- [ ] Send exam dates and practice sessions to Tack as tasks
+- [ ] Tasks follow the project's Private setting, so a private project's tasks never reach an online model
+- [ ] The hub keeps working when Tack can't be reached
 
 ## Tidying up
 
