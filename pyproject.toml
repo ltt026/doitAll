@@ -1,0 +1,21 @@
+[project]
+name = "hub"
+version = "0.2.0"
+description = "One place for my projects, with any model"
+authors = [{ name = "ltt026" }]
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "httpx", "python-dotenv", "uvicorn"]
+
+[project.scripts]
+hub = "hub.__main__:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

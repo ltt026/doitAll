@@ -21,12 +21,12 @@
 
 ## Try the demo
 
-You need [Node.js](https://nodejs.org) 22 or newer. There is nothing else to install.
+You need [uv](https://docs.astral.sh/uv/), which gets the right Python and packages for you. On a Mac with Homebrew: `brew install uv`.
 
 ```sh
 git clone https://github.com/ltt026/doitAll.git
 cd doitAll
-npm run demo
+uv run hub --demo
 ```
 
 It uses pretend models and sample projects, needs no keys and saves nothing.
@@ -35,7 +35,7 @@ It uses pretend models and sample projects, needs no keys and saves nothing.
 
 ```sh
 cp .env.example .env   # then paste in the keys you want
-npm start              # http://localhost:4141
+uv run hub             # http://localhost:4141
 ```
 
 Each key is optional, and the links to get them are in `.env.example`.
@@ -56,12 +56,13 @@ Projects are plain files in `data/`, which Git ignores. Back that folder up your
 
 | | |
 |---|---|
-| `lib/providers.js` | How to talk to each provider |
-| `lib/router.js` | Which model answers, limits, and what fits |
-| `lib/store.js` | Reading and writing project files |
-| `lib/app.js` | The web server and its rules |
-| `public/` | The page |
+| `hub/providers.py` | How to talk to each provider |
+| `hub/router.py` | Which model answers, limits, and what fits |
+| `hub/store.py` | Reading and writing project files |
+| `hub/app.py` | The web server and its rules |
+| `hub/demo.py` | Pretend models and sample projects |
+| `public/` | The page, in JavaScript |
 
-`npm test` runs the tests against pretend providers.
+`uv run pytest` runs the tests against pretend providers. The server is Python with FastAPI.
 
 **Status:** new. It has been tested with pretend providers, not yet with real keys.
