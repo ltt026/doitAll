@@ -4,7 +4,16 @@ Most important first. Use the hub for real work for two weeks before starting an
 
 ## Next
 
-- [ ] Try each provider with a real key, and fix whatever differs from the tests
+In this order. Each one is a separate PR.
+
+1. [ ] **Try each provider with a real key,** and fix whatever differs from the tests. Start with Groq
+2. [ ] **Use LM Studio's local models** as well as Ollama's, with the same rule that private projects never leave the computer
+3. [ ] **Sources and code folders:** add PDFs, slides and web pages, or link a repo. Find the parts that matter on this computer and send only those, so small free limits are enough
+4. [ ] **Today page and Continue**
+5. [ ] **Practice:** quizzes, and bringing back what I got wrong
+6. [ ] **Claude Pro and ChatGPT** as choices in the picker
+
+The sections below have the details.
 
 ## Open it and get to work
 
@@ -107,6 +116,15 @@ Then in the hub:
 - [ ] Log speed and quality for each model, and let Auto choose by task
 - [ ] Reuse answers to repeated questions
 - [ ] Use it from a phone, with a sign-in
+
+## Done
+
+- [x] Chat with a model picker, and switch in the middle of a chat
+- [x] Auto moves to the next free model at a limit
+- [x] Notes for each project, with drafts I approve
+- [x] Private projects that only local models can read
+- [x] Demo with pretend models
+- [x] Server moved from JavaScript to Python
 
 ## Not doing
 
