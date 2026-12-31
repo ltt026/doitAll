@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:,">
+<div class="app" id="app">
+  <aside id="side">
+    <div class="brand"><b>Hub</b><span id="demo" hidden>Demo</span></div>
+    <nav id="projects" aria-label="Projects"></nav>
+    <button id="new" class="quiet">+ New project</button>
+    <section class="limits"><h2>Free today</h2><ul id="limits"></ul></section>
+  </aside>
+  <main>
+    <header>
+      <button id="menu" class="quiet" aria-label="Projects">☰</button>
+      <h1 id="title"></h1>
+      <label class="switch" id="privacy"><input type="checkbox" id="private"> Private</label>
+      <button id="notesBtn" class="quiet" aria-expanded="false">Notes</button>
+    </header>
+    <div id="log" aria-live="polite"></div>
+    <form id="ask">
+      <textarea id="text" rows="1" aria-label="Message" placeholder="Message"></textarea>
+      <div class="row">
+        <select id="model" aria-label="Model"></select>
+        <button id="send" class="main">Send</button>
+      </div>
+    </form>
+  </main>
+  <section id="notes" hidden aria-label="Notes">
+    <header><h1>Notes</h1><button id="closeNotes" class="quiet">Close</button></header>
+    <p id="notesHint">Every model reads these before it answers.</p>
+    <textarea id="notesText" aria-label="Project notes" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="draft">Draft from this chat</button>
+      <button id="discard" class="quiet" hidden>Discard</button>
+      <button id="save" class="main" disabled>Save</button>
+    </div>
+  </section>
+</div>
+<dialog id="dialog">
+  <form method="dialog" id="create">
+    <h1>New project</h1>
+    <label>Name<input id="name" maxlength="80" required autocomplete="off"></label>
+    <label class="switch"><input type="checkbox" id="newPrivate" checked> Private: only models on this Mac can read it</label>
+    <div class="row"><button type="button" id="cancel" class="quiet">Cancel</button><button class="main">Create</button></div>
+  </form>
+</dialog>
+<script type="module" src="/app.js"></script>
+</html>
