@@ -24,6 +24,8 @@
 You need [Node.js](https://nodejs.org) 22 or newer. There is nothing else to install.
 
 ```sh
+git clone https://github.com/ltt026/doitAll.git
+cd doitAll
 npm run demo
 ```
 
