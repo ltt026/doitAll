@@ -34,6 +34,36 @@ The goal: open the hub, pick something, and be working within ten seconds.
 - [ ] **Done for now** drafts the notes and the next step, ready to approve
 - [ ] Mark a Tack task done from the hub
 
+## Study, practice and research
+
+A course or research topic is a project, so it gets the same notes, chats and model picker.
+
+**Shared by all three**
+
+- [ ] Add PDFs, slides, notes and web pages to a project as sources
+- [ ] Answers point to the page they came from, and say when the sources don't cover something
+
+**Study**
+
+- [ ] Explain a topic from my own course material, then ask me to explain it back
+- [ ] Turn a lecture into short notes and flashcards that I approve before they're saved
+- [ ] Exam dates and what each one covers, shown on the Today page
+
+**Practice**
+
+- [ ] Quizzes and problem sets made from my sources, with hints before answers
+- [ ] Bring back what I got wrong at growing intervals (spaced repetition)
+- [ ] Coding practice that runs my code against tests instead of asking a model if it's right
+- [ ] Show weak topics from my results, and practice those first
+
+**Research**
+
+- [ ] A reading list for each question, with status and my own notes on each paper
+- [ ] Search papers through free services such as arXiv and Semantic Scholar
+- [ ] Compare papers in a table: question, method, result, limits
+- [ ] Citations come only from saved sources, never from a model's memory
+- [ ] Export citations as BibTeX
+
 ## Use plans I already pay for
 
 Hub runs each company's own command-line tool, already signed in. It never copies or stores a login.
