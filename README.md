@@ -8,7 +8,9 @@
 ![Runs on](https://img.shields.io/badge/runs_on-your_own_computer-0b6b73?style=flat-square&labelColor=14211f)
 ![License](https://img.shields.io/badge/license-MIT-7a5200?style=flat-square&labelColor=14211f)
 
-<img src="docs/hub.png" alt="Hub: projects on the left, a chat in the middle, the project's notes on the right" width="860">
+<img src="docs/hub.jpg" alt="The start screen: a clock tower in winter with a tree, the projects on the left and a message box below" width="860">
+
+<img src="docs/chat.jpg" alt="A chat on a wooden background, with the projects on the left and the project's notes on the right" width="860">
 
 </div>
 
@@ -36,7 +38,7 @@ Every AI app keeps its own copy of what you're working on, so switching means ex
 You need [uv](https://docs.astral.sh/uv/), which gets the right Python and packages for you. On a Mac with Homebrew: `brew install uv`.
 
 ```sh
-git clone https://github.com/ltt026/doitAll.git
+git clone https://github.com/lttjiong/doitAll.git
 cd doitAll
 uv run hub --demo
 ```
@@ -84,9 +86,15 @@ Projects are plain files in `data/`, which Git ignores. Back that folder up your
 | `hub/store.py` | Reading and writing project files |
 | `hub/app.py` | The web server and its rules |
 | `hub/demo.py` | Pretend models and sample projects |
-| `public/` | The page, in JavaScript |
+| `public/` | The page, in JavaScript. `tower.js` runs the clock, the seasons and the fox |
 
 `uv run pytest` runs the tests against pretend providers. The server is Python with FastAPI.
+
+## The look
+
+It matches [my website](https://lttjiong.github.io). You start in the clock tower, which follows the real time and season, and work on plain wood so nothing distracts. The fox sleeps until a model is working, in the browser tab too.
+
+The pictures in `public/scene/` are stills from the website. The type is IM Fell DW Pica by Igino Marini, under the [SIL Open Font License](public/fonts/OFL.txt).
 
 ## What's next
 
@@ -100,4 +108,4 @@ Projects are plain files in `data/`, which Git ignores. Back that folder up your
 6. **Paid plans:** Claude through Claude Code, and ChatGPT through Codex
 7. **Study and research:** flashcards, reading lists, and citations only from saved sources
 
-Connecting [Tack](https://github.com/ltt026/tack), my to-do app, waits for its first production release.
+Connecting [Tack](https://github.com/lttjiong/tack), my to-do app, waits for its first production release.

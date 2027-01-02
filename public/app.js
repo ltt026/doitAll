@@ -1,4 +1,5 @@
 import { render } from './markdown.js';
+import { wake } from './tower.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -19,10 +20,11 @@ const dirty = () => $('notesText').value !== s.savedNotes;
 function drawSide() {
   $('projects').replaceChildren(...s.projects.flatMap(p => {
     const open = p.id === s.project?.id;
-    const b = el('button', { textContent: p.name, onclick: () => openProject(p.id) });
+    const b = el('button', { onclick: () => openProject(p.id) }, el('span', { textContent: p.name }));
+    if (p.isPrivate) b.append(el('small', { textContent: 'Private' }));
     if (open && !s.chat) b.setAttribute('aria-current', 'page');
     const chats = open ? s.project.chats.map(c => {
-      const cb = el('button', { className: 'chat', textContent: c.title, title: c.title, onclick: () => openChat(c.id) });
+      const cb = el('button', { className: 'chat', title: c.title, onclick: () => openChat(c.id) }, el('span', { textContent: c.title }));
       if (c.id === s.chat?.id) cb.setAttribute('aria-current', 'page');
       return cb;
     }) : [];
@@ -69,10 +71,11 @@ function bubble(m) {
   return n;
 }
 
-const again = () => el('button', { className: 'quiet', textContent: 'Try again', onclick: () => ask({ retry: true }) });
+const again = () => el('button', { className: 'link', textContent: 'Try again', onclick: () => ask({ retry: true }) });
 
 function drawLog() {
   const log = $('log');
+  document.body.classList.toggle('home', !s.chat);
   if (!s.project) return log.replaceChildren(el('div', { className: 'empty' }, el('b', { textContent: 'Start with a project' }), 'Each one keeps its own chats and notes.'));
   if (!s.chat) return log.replaceChildren(el('div', { className: 'empty' }, el('b', { textContent: 'New chat' }), 'Models read this project’s notes first, so you can switch between them at any time.'));
   log.replaceChildren(...s.chat.messages.map(bubble));
@@ -83,6 +86,7 @@ function drawLog() {
 // Reads the reply as it arrives, one JSON event per line.
 async function stream(path, data, onEvent) {
   s.stop = new AbortController();
+  wake(true);
   $('send').textContent = 'Stop'; $('draft').disabled = true;
   try {
     const res = await fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data), signal: s.stop.signal });
@@ -101,7 +105,7 @@ async function stream(path, data, onEvent) {
     if (e.name === 'AbortError') return true;
     onEvent({ type: 'error', message: e.message });
   } finally {
-    s.stop = null; $('send').textContent = 'Send'; $('draft').disabled = !s.chat;
+    s.stop = null; wake(false); $('send').textContent = 'Send'; $('draft').disabled = !s.chat;
   }
 }
 
@@ -112,7 +116,8 @@ async function ask({ retry = false } = {}) {
   const where = s.project.id, log = $('log');
   const here = () => s.project?.id === where && live.isConnected;
   if (!s.chat) log.replaceChildren();
-  log.querySelector('.by .quiet')?.remove();
+  document.body.classList.remove('home');
+  log.querySelector('.by .link')?.remove();
   if (retry) { if (log.lastChild.className === 'bot') log.lastChild.remove(); }
   else { log.append(bubble({ role: 'user', content: text })); $('text').value = ''; grow(); }
   const reply = { content: '', skipped: [] };
@@ -138,7 +143,7 @@ async function ask({ retry = false } = {}) {
   else { live.remove(); if (!retry) $('text').value = text; }
   if (failed) {
     const n = el('div', { className: 'bot err', textContent: `No answer. ${failed}` });
-    log.querySelector('.by .quiet')?.remove(); if (chatId) n.append(el('div', { className: 'by' }, again()));
+    log.querySelector('.by .link')?.remove(); if (chatId) n.append(el('div', { className: 'by' }, again()));
     log.append(n); log.scrollTop = log.scrollHeight;
   }
   refresh();
@@ -146,6 +151,7 @@ async function ask({ retry = false } = {}) {
 
 // ---------- projects and notes ----------
 
+const closeMenu = () => { $('app').classList.remove('menu'); $('menu').setAttribute('aria-expanded', false); };
 const mayLeave = () => !dirty() || confirm('Leave without saving your notes?');
 
 async function openProject(id) {
@@ -155,16 +161,16 @@ async function openProject(id) {
   remember('project', id);
   setNotes(s.project.notes);
   $('title').textContent = s.project.name; $('private').checked = s.project.isPrivate;
-  document.title = `${s.project.name} · Hub`;
+  document.title = `${s.project.name} · doitAll`;
   for (const n of ['privacy', 'notesBtn', 'ask']) $(n).hidden = false;
-  $('app').classList.remove('menu'); $('draft').disabled = true;
+  closeMenu(); $('draft').disabled = true;
   drawSide(); drawProviders(); drawLog();
 }
 
 async function openChat(id) {
   s.stop?.abort();
   s.chat = await api(`${url()}/chats/${id}`);
-  $('app').classList.remove('menu'); $('draft').disabled = false;
+  closeMenu(); $('draft').disabled = false;
   drawSide(); drawLog();
 }
 
@@ -201,8 +207,7 @@ $('draft').onclick = async () => {
 $('private').onchange = async e => {
   const isPrivate = e.target.checked;
   if (!isPrivate && !confirm('Turn private off? Notes and past messages in this project can then be sent to online models, and free ones may use them for training.')) { e.target.checked = true; return; }
-  try { await api(url(), 'PUT', { isPrivate }); s.project.isPrivate = isPrivate; } catch { e.target.checked = !isPrivate; }
-  drawProviders();
+  try { await api(url(), 'PUT', { isPrivate }); s.project.isPrivate = isPrivate; await refresh(); } catch { e.target.checked = !isPrivate; }
 };
 
 // ---------- controls ----------
@@ -212,7 +217,8 @@ $('text').oninput = grow;
 $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } };
 $('ask').onsubmit = e => { e.preventDefault(); s.stop ? s.stop.abort() : ask(); };
 $('model').onchange = e => remember('model', e.target.value);
-$('menu').onclick = () => $('app').classList.toggle('menu');
+$('menu').onclick = () => $('menu').setAttribute('aria-expanded', $('app').classList.toggle('menu'));
+$('fox').onclick = () => s.project && openProject(s.project.id);
 $('new').onclick = () => { $('create').reset(); $('dialog').showModal(); };
 $('cancel').onclick = () => $('dialog').close();
 $('create').onsubmit = async () => {
@@ -228,7 +234,7 @@ $('log').onclick = async e => {
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
 
 for (const n of ['privacy', 'notesBtn', 'ask']) $(n).hidden = true;
-$('title').textContent = 'Hub';
+$('title').textContent = '';
 await refresh();
 const last = s.projects.find(p => p.id === remember('project')) || s.projects[0];
 if (last) await openProject(last.id); else drawLog();

@@ -2,23 +2,44 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hub</title>
+<meta name="theme-color" content="#24150b">
+<title>doitAll</title>
 <link rel="stylesheet" href="/style.css">
-<link rel="icon" href="data:,">
+<link rel="icon" id="tabIcon" type="image/png" href="/icons/fox0z.png">
+<div id="scene" aria-hidden="true">
+  <div class="room">
+    <img id="plate" alt="">
+    <div id="glass"><svg viewBox="0 0 1920 1100" preserveAspectRatio="none"><g transform="translate(960 433.5) scale(398.2)">
+      <g id="hour"><path d="M-.014 .2H.014L.034 .16 .014 .1V-.2L.054 -.3 .014 -.4V-.53H-.014V-.4L-.054 -.3 -.014 -.2V.1L-.034 .16Z"/><circle class="ring" cy="-.615" r=".086"/><path class="gold" d="M0 -.687 .02 -.635 .072 -.615 .02 -.595 0 -.543 -.02 -.595 -.072 -.615 -.02 -.635Z"/></g>
+      <g id="minute"><path d="M-.014 .24H.014L.01 -.44 .022 -.52 .008 -.6 .003 -.9H-.003L-.008 -.6 -.022 -.52 -.01 -.44Z"/></g>
+      <circle r=".06"/><circle class="gold" r=".019"/>
+    </g></svg></div>
+  </div>
+</div>
+<div id="wood" aria-hidden="true"></div>
 <div class="app" id="app">
+  <header class="top">
+    <button id="menu" aria-label="Projects" aria-expanded="false">Menu</button>
+    <button id="fox" title="New chat" aria-label="New chat"><img id="foxFace" alt="" width="48" height="48" src="/icons/fox0z.png"></button>
+    <span class="name">doitAll</span><span id="demo" hidden>Demo</span>
+    <div class="case" id="drums" aria-hidden="true"></div>
+    <h1 id="title"></h1>
+    <div class="links">
+      <label class="switch" id="privacy"><input type="checkbox" id="private"> Private</label>
+      <button id="notesBtn" class="slash" aria-expanded="false">Notes</button>
+    </div>
+  </header>
   <aside id="side">
-    <div class="brand"><b>Hub</b><span id="demo" hidden>Demo</span></div>
-    <nav id="projects" aria-label="Projects"></nav>
-    <button id="new" class="quiet">+ New project</button>
-    <section class="limits"><h2>Free today</h2><ul id="limits"></ul></section>
+    <section class="holo grow">
+      <div class="band"><h2>Projects</h2><button id="new" class="link">New</button></div>
+      <nav id="projects" class="in" aria-label="Projects"></nav>
+    </section>
+    <section class="holo">
+      <div class="band"><h2>Free today</h2></div>
+      <ul id="limits" class="in"></ul>
+    </section>
   </aside>
   <main>
-    <header>
-      <button id="menu" class="quiet" aria-label="Projects">☰</button>
-      <h1 id="title"></h1>
-      <label class="switch" id="privacy"><input type="checkbox" id="private"> Private</label>
-      <button id="notesBtn" class="quiet" aria-expanded="false">Notes</button>
-    </header>
     <div id="log" aria-live="polite"></div>
     <form id="ask">
       <textarea id="text" rows="1" aria-label="Message" placeholder="Message"></textarea>
@@ -28,23 +49,23 @@
       </div>
     </form>
   </main>
-  <section id="notes" hidden aria-label="Notes">
-    <header><h1>Notes</h1><button id="closeNotes" class="quiet">Close</button></header>
+  <section id="notes" class="holo" hidden aria-label="Notes">
+    <div class="band"><h2>Notes</h2><button id="closeNotes" class="link">Close</button></div>
     <p id="notesHint">Every model reads these before it answers.</p>
     <textarea id="notesText" aria-label="Project notes" spellcheck="false"></textarea>
     <div class="row">
-      <button id="draft">Draft from this chat</button>
-      <button id="discard" class="quiet" hidden>Discard</button>
+      <button id="draft" class="link">Draft from this chat</button>
+      <button id="discard" class="link" hidden>Discard</button>
       <button id="save" class="main" disabled>Save</button>
     </div>
   </section>
 </div>
 <dialog id="dialog">
   <form method="dialog" id="create">
-    <h1>New project</h1>
+    <h2>New project</h2>
     <label>Name<input id="name" maxlength="80" required autocomplete="off"></label>
     <label class="switch"><input type="checkbox" id="newPrivate" checked> Private: only models on this Mac can read it</label>
-    <div class="row"><button type="button" id="cancel" class="quiet">Cancel</button><button class="main">Create</button></div>
+    <div class="row"><button type="button" id="cancel" class="link">Cancel</button><button class="main">Create</button></div>
   </form>
 </dialog>
 <script type="module" src="/app.js"></script>
