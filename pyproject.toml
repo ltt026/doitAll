@@ -2,10 +2,10 @@
 name = "hub"
 version = "0.2.0"
 description = "One place for my projects, with any model"
-authors = [{ name = "ltt026" }]
+authors = [{ name = "lttjiong" }]
 license = "MIT"
 requires-python = ">=3.12"
-dependencies = ["fastapi", "httpx", "python-dotenv", "uvicorn"]
+dependencies = ["fastapi", "httpx", "pypdf", "python-dotenv", "uvicorn"]
 
 [project.scripts]
 hub = "hub.__main__:main"

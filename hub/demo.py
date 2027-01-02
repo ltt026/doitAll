@@ -4,6 +4,7 @@ import asyncio
 import re
 from dataclasses import dataclass
 
+from .files import Files
 from .providers import Model, Part, Provider, ProviderError
 from .store import Store
 
@@ -13,7 +14,7 @@ Things to try:
 
 - Switch the model under the message box, then ask a follow-up. The chat carries over.
 - Turn **Private** on. Only models on this Mac can answer then.
-- Press **Draft from this chat** in the notes."""
+- Open **Notes** and press **Draft**."""
 
 NOVEL = """# Webnovel
 
@@ -61,6 +62,8 @@ class Pretend(Provider):
         if system.startswith("You keep the notes"):
             notes = re.search(r"<notes>\n(.*?)\n</notes>", system, re.S)[1].rstrip()
             reply = f"{notes}\n- Sample line added by the demo"
+        elif found := re.search(r"^\[(\d+)\] Opening hours.*?$\n(.*?)\n", system, re.S | re.M):
+            reply = f"From your files: {found[2]} [{found[1]}]\n\n{reply}"
         for word in re.split(r"(?<=\s)", reply):
             await asyncio.sleep(0.012)
             yield Part(text=word)
@@ -76,6 +79,14 @@ def providers() -> list[Provider]:
     ]
 
 
+HOURS = b"""The shop is open Tuesday to Saturday, from 9:00 to 18:00.
+
+Repairs must be dropped off before 16:00 to be ready the next day.
+"""
+
+
 def fill(store: Store) -> None:
     for name, private, notes in (("Webnovel", True, NOVEL), ("Sample website", False, SITE)):
-        store.save_notes(store.create_project(name, private)["id"], notes)
+        id = store.create_project(name, private)["id"]
+        store.save_notes(id, notes)
+    Files(store).add(id, "Opening hours.txt", HOURS)

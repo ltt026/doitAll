@@ -2,22 +2,31 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hub</title>
+<meta name="theme-color" content="#24150b">
+<title>New chat</title>
 <link rel="stylesheet" href="/style.css">
-<link rel="icon" href="data:,">
+<link rel="icon" id="tabIcon" type="image/png" href="/icons/fox0z.png">
+<div id="scene"><canvas id="view" aria-hidden="true"></canvas><canvas id="birds" aria-hidden="true"></canvas></div>
+<div id="wood" aria-hidden="true"></div>
 <div class="app" id="app">
   <aside id="side">
-    <div class="brand"><b>Hub</b><span id="demo" hidden>Demo</span></div>
+    <div class="brand"><button id="fox" title="New chat" aria-label="New chat"><img id="foxFace" alt="" width="32" height="32" src="/icons/fox0z.png"></button><button id="newChat" class="wide" hidden>New chat</button><small id="demo" hidden>Demo</small></div>
+    <div class="head"><h2>Projects</h2><button id="new" class="ghost icon" aria-label="New project" title="New project">+</button></div>
     <nav id="projects" aria-label="Projects"></nav>
-    <button id="new" class="quiet">+ New project</button>
-    <section class="limits"><h2>Free today</h2><ul id="limits"></ul></section>
+    <details class="limits" id="limitsBox"><summary>Free today</summary><ul id="limits"></ul></details>
   </aside>
   <main>
     <header>
-      <button id="menu" class="quiet" aria-label="Projects">☰</button>
+      <button id="menu" class="ghost" aria-label="Projects" aria-expanded="false">Menu</button>
       <h1 id="title"></h1>
-      <label class="switch" id="privacy"><input type="checkbox" id="private"> Private</label>
-      <button id="notesBtn" class="quiet" aria-expanded="false">Notes</button>
+      <div id="tower" role="group" aria-label="Clock tower">
+        <select id="season" aria-label="Season"></select>
+        <span id="clock"><input type="range" id="hand" min="0" max="1439" step="15" aria-label="Time of day in the tower"><span id="time" hidden></span></span>
+        <button id="now" class="ghost" hidden>Back to now</button>
+      </div>
+      <label class="switch" id="privacy">Private<input type="checkbox" role="switch" id="private"></label>
+      <button id="filesBtn" class="ghost" aria-expanded="false">Files</button>
+      <button id="notesBtn" class="ghost" aria-expanded="false">Notes</button>
     </header>
     <div id="log" aria-live="polite"></div>
     <form id="ask">
@@ -28,23 +37,43 @@
       </div>
     </form>
   </main>
-  <section id="notes" hidden aria-label="Notes">
-    <header><h1>Notes</h1><button id="closeNotes" class="quiet">Close</button></header>
-    <p id="notesHint">Every model reads these before it answers.</p>
+  <section id="files" class="panel" hidden aria-label="Files">
+    <div class="head"><h2>Files</h2><button id="closeFiles" class="ghost">Close</button></div>
+    <div class="adders" role="group" aria-label="Add"><button id="addFile">+ Files</button><button id="addPage">+ Web page</button><button id="addFolder">+ Folder</button></div>
+    <p class="hint" id="filesNote" role="status" hidden></p>
+    <div id="fileList"></div>
+    <input type="file" id="picker" multiple hidden accept=".pdf,.docx,.pptx,.html,.htm,.txt,.md,.csv,.json,.py,.js,.ts,.tsx,.jsx,.java,.c,.h,.cpp,.rs,.go,.swift,.sql,.sh,.yaml,.yml,.toml,.tex,.r,.css,text/*">
+  </section>
+  <section id="notes" class="panel" hidden aria-label="Notes">
+    <div class="head"><h2>Notes</h2><button id="closeNotes" class="ghost">Close</button></div>
+    <p id="notesHint" class="hint" role="status" hidden></p>
     <textarea id="notesText" aria-label="Project notes" spellcheck="false"></textarea>
     <div class="row">
-      <button id="draft">Draft from this chat</button>
-      <button id="discard" class="quiet" hidden>Discard</button>
+      <button id="draft" class="ghost" title="Write updated notes from this chat, for you to check">Draft</button>
+      <button id="discard" class="ghost" hidden>Discard</button>
       <button id="save" class="main" disabled>Save</button>
     </div>
   </section>
 </div>
+<dialog id="ask1">
+  <form method="dialog">
+    <h2 id="askTitle"></h2>
+    <label><span id="askLabel"></span><input id="askInput" required autocomplete="off" spellcheck="false"></label>
+    <div class="row"><button type="button" id="askBrowse" class="ghost">Choose in Finder</button><span></span><button type="button" id="askCancel" class="ghost">Cancel</button><button class="main" id="askOk"></button></div>
+  </form>
+</dialog>
+<dialog id="quote">
+  <h2 id="quoteTitle"></h2>
+  <blockquote id="quoteText"></blockquote>
+  <div class="row"><a id="quoteOpen" target="_blank" rel="noreferrer">Open the page</a><span></span><button id="quoteClose" class="main">Close</button></div>
+</dialog>
+<div id="drop" hidden><p>Drop to add to this project</p></div>
 <dialog id="dialog">
   <form method="dialog" id="create">
-    <h1>New project</h1>
+    <h2>New project</h2>
     <label>Name<input id="name" maxlength="80" required autocomplete="off"></label>
-    <label class="switch"><input type="checkbox" id="newPrivate" checked> Private: only models on this Mac can read it</label>
-    <div class="row"><button type="button" id="cancel" class="quiet">Cancel</button><button class="main">Create</button></div>
+    <label class="switch"><span>Private, only on this Mac</span><input type="checkbox" role="switch" id="newPrivate" checked></label>
+    <div class="row"><button type="button" id="cancel" class="ghost">Cancel</button><button class="main">Create</button></div>
   </form>
 </dialog>
 <script type="module" src="/app.js"></script>

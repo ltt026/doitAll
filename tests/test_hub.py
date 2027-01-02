@@ -180,3 +180,13 @@ async def test_files_from_the_first_version_still_open(start):
         (folder / "chats" / "mjt1-ab12cd34.json").write_text(json.dumps(chat))
         assert (await h.client.get("/api/projects/old")).json()["chats"][0]["title"] == "hi"
         assert (await h.client.get("/api/projects/old/chats/mjt1-ab12cd34")).json() == chat
+
+
+async def test_every_file_the_page_uses_is_there(start):
+    async with start() as h:
+        files = ["/style.css", "/app.js", "/tower.js", "/scene.js", "/files.js", "/markdown.js"]
+        for season in range(4):
+            files += [f"/scene/{size}{season}l_{part}.avif" for size in ("", "small/") for part in "dnfmz"]
+            files += [f"/icons/fox{season}.png", f"/icons/fox{season}z.png"]
+        for file in files:
+            assert (await h.client.get(file)).status_code == 200, file
