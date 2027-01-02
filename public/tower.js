@@ -1,55 +1,72 @@
-// The clock tower behind the page: the season, the light, the time, and the fox.
-const $ = id => document.getElementById(id);
+// Everything around the scene: the season, the time, its controls, and the fox.
+import { createScene } from './scene.js';
 
-// Seasons swap over south of the equator, as on lttjiong.github.io.
+const $ = id => document.getElementById(id);
+const SEASONS = ['Winter', 'Spring', 'Summer', 'Autumn'];
+
+// Seasons swap over south of the equator, as on the website.
 const SOUTH = /^(Australia|Antarctica)\/|Auckland|Sao_Paulo|Buenos_Aires|Santiago|Johannesburg|Montevideo|Harare|Maputo/;
-function season(now) {
-  const m = now.getMonth(), north = m < 2 || m === 11 ? 0 : m < 5 ? 1 : m < 8 ? 2 : 3;
+function seasonNow() {
+  const m = new Date().getMonth(), north = m < 2 || m === 11 ? 0 : m < 5 ? 1 : m < 8 ? 2 : 3;
   return SOUTH.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '') ? (north + 2) % 4 : north;
 }
-function light(now) {
-  const h = now.getHours() + now.getMinutes() / 60;
-  if (h < 5.5 || h >= 19) return 'night';
-  return h < 7.5 || h >= 16.5 ? 'dusk' : 'day';
-}
 
-const drums = [0, 1, 2, 3].map(() => {
-  const strip = document.createElement('div'), drum = document.createElement('div');
-  for (let i = 0; i < 10; i++) strip.append(Object.assign(document.createElement('b'), { textContent: i }));
-  drum.className = 'drum';
-  drum.append(strip);
-  return drum;
-});
-$('drums').append(drums[0], drums[1], document.createElement('i'), drums[2], drums[3]);
-
-let shown = '', awake = false, timer;
-
-function face() {
-  const src = `/icons/fox${season(new Date())}${awake ? '' : 'z'}.png`;
-  $('foxFace').src = src;
-  $('tabIcon').href = src;
-}
+// A picked season is kept until the real one is picked again. null means follow the calendar.
+let picked = null, awake = false;
+try { const saved = localStorage.getItem('season'); if (saved in SEASONS) picked = +saved; } catch {}
+const season = () => picked ?? seasonNow();
 
 // The fox is asleep until a model is working, here and in the browser tab.
+function face() {
+  const src = `/icons/fox${season()}${awake ? '' : 'z'}.png`;
+  if ($('foxFace').getAttribute('src') !== src) { $('foxFace').src = src; $('tabIcon').href = src; }
+}
 export function wake(on) { awake = on; face(); }
 
-function tick() {
-  const now = new Date(), h = now.getHours(), m = now.getMinutes();
-  [...`${h}`.padStart(2, '0') + `${m}`.padStart(2, '0')].forEach((n, i) => { drums[i].firstChild.style.transform = `translateY(${n * -32}px)`; });
-  $('hour').setAttribute('transform', `rotate(${(h % 12 + m / 60) * 30})`);
-  $('minute').setAttribute('transform', `rotate(${m * 6})`);
-  const s = season(now), next = `/scene/${s}-${light(now)}.webp`;
-  if (next !== shown) {
-    shown = next;
-    const img = new Image();
-    img.onload = () => { $('plate').src = next; $('plate').classList.add('in'); };
-    img.src = next;
-    $('glass').style.maskImage = `url(/scene/${s}-glass.webp)`;
-    face();
-  }
-  clearTimeout(timer);
-  timer = setTimeout(tick, 60_050 - Date.now() % 60_000);
+const clock = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+let scene = null;
+try {
+  scene = createScene({
+    canvas: $('view'), birdCanvas: $('birds'), season: season(),
+    calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    onTime(minutes, byHand) {
+      $('time').textContent = clock(minutes);
+      $('hand').value = minutes;
+      $('hand').setAttribute('aria-valuetext', clock(minutes));
+      $('now').hidden = !byHand;
+    },
+    onSeason: waiting => $('seasons').classList.toggle('waiting', waiting),
+    onLost: lost => document.body.classList.toggle('flat', lost),
+  });
+} catch (e) { console.error(e); }
+// Without the scene, the start screen uses the wood instead.
+if (!scene) document.body.classList.add('flat');
+
+function setSeason(n) {
+  picked = n === seasonNow() ? null : n;
+  try { picked === null ? localStorage.removeItem('season') : localStorage.setItem('season', picked); } catch {}
+  drawSeason();
 }
-tick();
-// A laptop that was asleep can wake up with the wrong time showing.
-addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+function drawSeason() {
+  scene?.setSeason(season());
+  [...$('seasons').children].forEach((b, i) => b.setAttribute('aria-pressed', i === season()));
+  face();
+}
+$('seasons').append(...SEASONS.map((name, i) => Object.assign(document.createElement('button'), { type: 'button', textContent: name, onclick: () => setSeason(i) })));
+$('now').onclick = () => { scene?.setTime(null); $('hand').focus({ preventScroll: true }); };
+$('hand').oninput = e => scene?.setTime(+e.target.value);
+$('hand').onfocus = () => scene?.lightHands($('hand').matches(':focus-visible'));
+$('hand').onblur = () => scene?.lightHands(false);
+
+// It only draws on the start screen, so it never competes with a model that is answering.
+let pause;
+function running() {
+  clearTimeout(pause);
+  const on = document.body.classList.contains('home') && !document.hidden;
+  if (on) scene?.run(true); else pause = setTimeout(() => scene?.run(false), document.hidden ? 0 : 700);
+}
+new MutationObserver(running).observe(document.body, { attributeFilter: ['class'] });
+addEventListener('visibilitychange', running);
+setInterval(drawSeason, 60_000);
+drawSeason();
+running();

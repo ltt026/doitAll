@@ -8,7 +8,7 @@
 ![Runs on](https://img.shields.io/badge/runs_on-your_own_computer-0b6b73?style=flat-square&labelColor=14211f)
 ![License](https://img.shields.io/badge/license-MIT-7a5200?style=flat-square&labelColor=14211f)
 
-<img src="docs/hub.jpg" alt="The start screen: a clock tower in winter with a tree, the projects on the left and a message box below" width="860">
+<img src="docs/hub.jpg" alt="The start screen: projects on the left, and a message box in front of a clock tower with a tree in winter" width="860">
 
 <img src="docs/chat.jpg" alt="A chat on a wooden background, with the projects on the left and the project's notes on the right" width="860">
 
@@ -86,15 +86,19 @@ Projects are plain files in `data/`, which Git ignores. Back that folder up your
 | `hub/store.py` | Reading and writing project files |
 | `hub/app.py` | The web server and its rules |
 | `hub/demo.py` | Pretend models and sample projects |
-| `public/` | The page, in JavaScript. `tower.js` runs the clock, the seasons and the fox |
+| `public/` | The page, in JavaScript. `scene.js` draws the tower, and `tower.js` runs its controls and the fox |
 
 `uv run pytest` runs the tests against pretend providers. The server is Python with FastAPI.
 
 ## The look
 
-It matches [my website](https://lttjiong.github.io). You start in the clock tower, which follows the real time and season, and work on plain wood so nothing distracts. The fox sleeps until a model is working, in the browser tab too.
+You start in the live clock tower from [my website](https://lttjiong.github.io), with a plain, modern interface in the same colours on top.
 
-The pictures in `public/scene/` are stills from the website. The type is IM Fell DW Pica by Igino Marini, under the [SIL Open Font License](public/fonts/OFL.txt).
+- **Turn the clock:** drag the hand, or click an hour. The light follows. It has a 24-hour face with noon at the top. **Back to now** returns to the real time
+- **Change the season:** the buttons at the top. Your pick is remembered, and picking the real season follows the calendar again
+- **The fox** sleeps until a model is working, in the browser tab too
+
+The scene only draws on the start screen. It stops during chats, so it doesn't slow down a model running on your computer.
 
 ## What's next
 

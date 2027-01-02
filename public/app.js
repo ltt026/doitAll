@@ -35,7 +35,13 @@ function drawSide() {
 function drawProviders() {
   $('limits').replaceChildren(...s.providers.map(p => {
     const left = p.problem || (p.resting ? 'resting' : p.local ? 'no limit' : p.daily ? `${Math.max(0, p.daily - p.used)} left` : `${p.used} used`);
-    return el('li', {}, el('span', { textContent: p.name }), el('span', { textContent: left }));
+    const row = el('li', {}, el('span', { textContent: p.name }), el('span', { textContent: left }));
+    if (p.daily && p.used && !p.problem) {
+      const bar = el('i');
+      bar.style.width = `${Math.max(0, 1 - p.used / p.daily) * 100}%`;
+      row.append(el('div', { className: 'bar' }, bar));
+    }
+    return row;
   }));
   const pick = remember('model') || 'auto';
   const usable = s.providers.filter(p => p.models.length && (p.local || !s.project?.isPrivate));
@@ -71,7 +77,7 @@ function bubble(m) {
   return n;
 }
 
-const again = () => el('button', { className: 'link', textContent: 'Try again', onclick: () => ask({ retry: true }) });
+const again = () => el('button', { className: 'ghost', textContent: 'Try again', onclick: () => ask({ retry: true }) });
 
 function drawLog() {
   const log = $('log');
@@ -117,7 +123,7 @@ async function ask({ retry = false } = {}) {
   const here = () => s.project?.id === where && live.isConnected;
   if (!s.chat) log.replaceChildren();
   document.body.classList.remove('home');
-  log.querySelector('.by .link')?.remove();
+  log.querySelector('.by .ghost')?.remove();
   if (retry) { if (log.lastChild.className === 'bot') log.lastChild.remove(); }
   else { log.append(bubble({ role: 'user', content: text })); $('text').value = ''; grow(); }
   const reply = { content: '', skipped: [] };
@@ -143,7 +149,7 @@ async function ask({ retry = false } = {}) {
   else { live.remove(); if (!retry) $('text').value = text; }
   if (failed) {
     const n = el('div', { className: 'bot err', textContent: `No answer. ${failed}` });
-    log.querySelector('.by .link')?.remove(); if (chatId) n.append(el('div', { className: 'by' }, again()));
+    log.querySelector('.by .ghost')?.remove(); if (chatId) n.append(el('div', { className: 'by' }, again()));
     log.append(n); log.scrollTop = log.scrollHeight;
   }
   refresh();
@@ -162,7 +168,7 @@ async function openProject(id) {
   setNotes(s.project.notes);
   $('title').textContent = s.project.name; $('private').checked = s.project.isPrivate;
   document.title = `${s.project.name} · doitAll`;
-  for (const n of ['privacy', 'notesBtn', 'ask']) $(n).hidden = false;
+  for (const n of ['privacy', 'notesBtn', 'ask', 'newChat']) $(n).hidden = false;
   closeMenu(); $('draft').disabled = true;
   drawSide(); drawProviders(); drawLog();
 }
@@ -218,7 +224,7 @@ $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isCompos
 $('ask').onsubmit = e => { e.preventDefault(); s.stop ? s.stop.abort() : ask(); };
 $('model').onchange = e => remember('model', e.target.value);
 $('menu').onclick = () => $('menu').setAttribute('aria-expanded', $('app').classList.toggle('menu'));
-$('fox').onclick = () => s.project && openProject(s.project.id);
+$('fox').onclick = $('newChat').onclick = () => s.project && openProject(s.project.id);
 $('new').onclick = () => { $('create').reset(); $('dialog').showModal(); };
 $('cancel').onclick = () => $('dialog').close();
 $('create').onsubmit = async () => {

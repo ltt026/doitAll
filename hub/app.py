@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import mimetypes
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
@@ -22,6 +23,7 @@ from .store import Store
 PUBLIC = Path(__file__).parent.parent / "public"
 MAX_BODY = 2_000_000
 log = logging.getLogger("hub")
+mimetypes.add_type("image/avif", ".avif")  # not every system knows it
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
