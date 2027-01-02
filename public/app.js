@@ -167,7 +167,7 @@ async function openProject(id) {
   remember('project', id);
   setNotes(s.project.notes);
   $('title').textContent = s.project.name; $('private').checked = s.project.isPrivate;
-  document.title = `${s.project.name} · doitAll`;
+  document.title = s.project.name;
   for (const n of ['privacy', 'notesBtn', 'ask', 'newChat']) $(n).hidden = false;
   closeMenu(); $('draft').disabled = true;
   drawSide(); drawProviders(); drawLog();
