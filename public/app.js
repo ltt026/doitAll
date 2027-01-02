@@ -1,5 +1,6 @@
 import { render } from './markdown.js';
 import { wake } from './tower.js';
+import { startFiles, openFiles, showQuote } from './files.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -21,7 +22,7 @@ function drawSide() {
   $('projects').replaceChildren(...s.projects.flatMap(p => {
     const open = p.id === s.project?.id;
     const b = el('button', { onclick: () => openProject(p.id) }, el('span', { textContent: p.name }));
-    if (p.isPrivate) b.append(el('small', { textContent: 'Private' }));
+    if (p.isPrivate) b.append(el('i', { className: 'lock', title: 'Private', role: 'img', ariaLabel: 'Private' }));
     if (open && !s.chat) b.setAttribute('aria-current', 'page');
     const chats = open ? s.project.chats.map(c => {
       const cb = el('button', { className: 'chat', title: c.title, onclick: () => openChat(c.id) }, el('span', { textContent: c.title }));
@@ -63,8 +64,10 @@ async function refresh() {
 // ---------- chat ----------
 
 function byline(m) {
-  const n = el('div', { className: 'by', textContent: `${m.provider}, ${m.model}` });
-  if (m.skipped?.length) n.append(el('div', { textContent: `Skipped ${m.skipped.join('; ')}` }));
+  // Just the model. Which provider it came from, and what was skipped, show on hover.
+  const n = el('div', { className: 'by' }, el('span', { textContent: m.model.split('/').pop(), title: [m.provider, ...(m.skipped || []).map(x => `Skipped ${x}`)].join('\n') }));
+  if (m.short?.length) n.append(el('div', { textContent: `Only part of ${[...new Set(m.short)].join(', ')} fit this model.` }));
+  if (m.given && !m.cites?.length) n.append(el('div', { textContent: 'No sources cited' }));
   if (m.cut) n.append(el('div', { className: 'err', textContent: 'This reply was cut short.' }));
   return n;
 }
@@ -72,7 +75,10 @@ function byline(m) {
 function bubble(m) {
   if (m.role === 'user') return el('div', { className: 'me', textContent: m.content });
   const n = el('div', { className: 'bot' });
-  n.innerHTML = render(m.content);
+  n.innerHTML = render(m.content, m.cites);
+  n.cites = m.cites;
+  if (m.cites?.length) n.append(el('div', { className: 'used' }, ...m.cites.map(c =>
+    el('button', { type: 'button', onclick: () => showQuote(s.project.id, c) }, el('b', { textContent: c.n }), el('span', { textContent: `${c.name}, ${c.where}` })))));
   n.append(byline(m));
   return n;
 }
@@ -82,8 +88,8 @@ const again = () => el('button', { className: 'ghost', textContent: 'Try again',
 function drawLog() {
   const log = $('log');
   document.body.classList.toggle('home', !s.chat);
-  if (!s.project) return log.replaceChildren(el('div', { className: 'empty' }, el('b', { textContent: 'Start with a project' }), 'Each one keeps its own chats and notes.'));
-  if (!s.chat) return log.replaceChildren(el('div', { className: 'empty' }, el('b', { textContent: 'New chat' }), 'Models read this project’s notes first, so you can switch between them at any time.'));
+  if (!s.project) return log.replaceChildren(el('div', { className: 'empty' }, el('button', { className: 'main', textContent: 'New project', onclick: () => $('new').click() })));
+  if (!s.chat) return log.replaceChildren();
   log.replaceChildren(...s.chat.messages.map(bubble));
   if (s.chat.messages.length) (log.lastChild.querySelector('.by') || log.lastChild.appendChild(el('div', { className: 'by' }))).append(again());
   log.scrollTop = log.scrollHeight;
@@ -138,7 +144,7 @@ async function ask({ retry = false } = {}) {
     if (e.type === 'text') {
       const pinned = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
       reply.content += e.text;
-      live.innerHTML = render(reply.content); live.append(byline(reply));
+      live.innerHTML = render(reply.content, reply.cites); live.cites = reply.cites; live.append(byline(reply));
       if (pinned) log.scrollTop = log.scrollHeight;
     }
   });
@@ -165,10 +171,11 @@ async function openProject(id) {
   s.stop?.abort();
   s.project = await api(`projects/${id}`); s.chat = null;
   remember('project', id);
-  setNotes(s.project.notes);
+  setNotes(s.project.notes); hint();
   $('title').textContent = s.project.name; $('private').checked = s.project.isPrivate;
   document.title = s.project.name;
-  for (const n of ['privacy', 'notesBtn', 'ask', 'newChat']) $(n).hidden = false;
+  for (const n of ['privacy', 'filesBtn', 'notesBtn', 'ask', 'newChat']) $(n).hidden = false;
+  openFiles(s.project);
   closeMenu(); $('draft').disabled = true;
   drawSide(); drawProviders(); drawLog();
 }
@@ -182,13 +189,17 @@ async function openChat(id) {
 
 function setNotes(text) { s.savedNotes = text; $('notesText').value = text; notesChanged(); }
 function notesChanged() { $('save').disabled = !dirty(); $('discard').hidden = !dirty(); }
-function showNotes(on) { $('notes').hidden = !on; $('app').classList.toggle('open', on); $('notesBtn').setAttribute('aria-expanded', on); }
+// Notes and files share the space on the right.
+function showPanel(name) {
+  for (const p of ['notes', 'files']) { $(p).hidden = p !== name; $(`${p}Btn`).setAttribute('aria-expanded', p === name); }
+  $('app').classList.toggle('open', !!name);
+}
 
-$('notesBtn').onclick = () => showNotes($('notes').hidden);
-$('closeNotes').onclick = () => showNotes(false);
+$('notesBtn').onclick = () => showPanel($('notes').hidden ? 'notes' : '');
+$('closeNotes').onclick = () => showPanel('');
 $('notesText').oninput = notesChanged;
 $('discard').onclick = () => { $('notesText').value = s.savedNotes; hint(); notesChanged(); };
-const hint = (t = 'Every model reads these before it answers.') => { $('notesHint').textContent = t; };
+const hint = (t = '') => { $('notesHint').textContent = t; $('notesHint').hidden = !t; };
 $('save').onclick = async () => {
   const notes = $('notesText').value;
   try { await api(url(), 'PUT', { notes }); s.savedNotes = notes; hint('Saved.'); notesChanged(); } catch (e) { hint(e.message); }
@@ -206,14 +217,14 @@ $('draft').onclick = async () => {
   $('notesText').readOnly = false;
   if (s.project.id !== where) return;
   if (failed || !text) $('notesText').value = before;
-  hint(failed ? `No draft. ${failed}` : cut ? 'This draft was cut short. Check the end before saving.' : 'This is a draft. Check it, then save.');
+  hint(failed ? `No draft. ${failed}` : cut ? 'Draft, cut short. Check the end before saving.' : 'Draft, not saved yet');
   notesChanged(); refresh();
 };
 
 $('private').onchange = async e => {
   const isPrivate = e.target.checked;
-  if (!isPrivate && !confirm('Turn private off? Notes and past messages in this project can then be sent to online models, and free ones may use them for training.')) { e.target.checked = true; return; }
-  try { await api(url(), 'PUT', { isPrivate }); s.project.isPrivate = isPrivate; await refresh(); } catch { e.target.checked = !isPrivate; }
+  if (!isPrivate && !confirm('Turn private off? Notes, past messages and files in this project can then be sent to online models, and free ones may use them for training.')) { e.target.checked = true; return; }
+  try { await api(url(), 'PUT', { isPrivate }); s.project.isPrivate = isPrivate; openFiles(s.project); await refresh(); } catch { e.target.checked = !isPrivate; }
 };
 
 // ---------- controls ----------
@@ -233,13 +244,18 @@ $('create').onsubmit = async () => {
   await openProject(p.id);
 };
 $('log').onclick = async e => {
+  const number = e.target.dataset.cite;
+  if (number) return showQuote(s.project.id, e.target.closest('.bot').cites.find(c => String(c.n) === number));
   if (!e.target.matches('[data-copy]')) return;
   await navigator.clipboard.writeText(e.target.nextSibling.textContent);
   e.target.textContent = 'Copied';
 };
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
 
-for (const n of ['privacy', 'notesBtn', 'ask']) $(n).hidden = true;
+$('limitsBox').open = remember('limits') === '1';
+$('limitsBox').ontoggle = e => remember('limits', e.target.open ? '1' : '0');
+for (const n of ['privacy', 'filesBtn', 'notesBtn', 'ask']) $(n).hidden = true;
+startFiles({ api, el, showPanel });
 $('title').textContent = '';
 await refresh();
 const last = s.projects.find(p => p.id === remember('project')) || s.projects[0];

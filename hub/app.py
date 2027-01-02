@@ -4,18 +4,22 @@ import asyncio
 import json
 import logging
 import mimetypes
+import re
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .extract import Unreadable
+from .files import MAX_FILE, Files
 from .providers import ProviderError
 from .router import Router
 from .store import Store
@@ -63,6 +67,25 @@ class DraftRequest(BaseModel):
     model: str = "auto"
 
 
+class WebPage(BaseModel):
+    url: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]
+
+
+class Pin(BaseModel):
+    pinned: bool
+
+
+class FolderChange(BaseModel):
+    path: str | None = None
+    file: str | None = None
+    pinned: bool = False
+
+
+def cited(text: str) -> set[int]:
+    """The numbers in citations like [2] and [1, 3]. Some models write them as 【2】."""
+    return {int(n) for group in re.findall(r"[\[【]([\d,\s]+)[\]】]", text) for n in re.findall(r"\d+", group)}
+
+
 class Guard:
     """Stops other websites from reaching the hub through your browser."""
 
@@ -76,10 +99,11 @@ class Guard:
             return 403, "Open the hub at localhost."
         if scope["method"] in ("GET", "HEAD"):
             return None
-        if h.get("content-type") != "application/json" or h.get("origin", f"http://{host}") != f"http://{host}":
+        upload = scope["method"] == "POST" and scope["path"].endswith("/files")
+        if h.get("content-type") != ("application/octet-stream" if upload else "application/json") or h.get("origin", f"http://{host}") != f"http://{host}":
             return 403, "Blocked."
         size = h.get("content-length", "")
-        if not size.isdigit() or int(size) > MAX_BODY:
+        if not size.isdigit() or int(size) > (MAX_FILE if upload else MAX_BODY):
             return 413, "That is too long."
         return None
 
@@ -93,6 +117,7 @@ class Guard:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 headers["cache-control"] = "no-store" if scope["path"].startswith("/api/") else "no-cache"
+                headers["x-content-type-options"] = "nosniff"
                 headers["content-security-policy"] = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
             await send(message)
 
@@ -128,7 +153,7 @@ class Reply(Response):
         async def line(event):
             await send({"type": "http.response.body", "body": json.dumps(event).encode() + b"\n", "more_body": True})
 
-        reply = {"role": "assistant", "content": "", "skipped": []}
+        reply = {"role": "assistant", "content": "", "skipped": [], "cites": [], "short": []}
         last, ended = None, False
         try:
             headers = [(b"content-type", b"application/x-ndjson"), (b"x-chat", self.chat.encode())]
@@ -138,7 +163,7 @@ class Reply(Response):
                     case "skip":
                         reply["skipped"].append(f"{e['provider']}: {e['why']}")
                     case "start":
-                        reply |= {"provider": e["provider"], "model": e["model"]}
+                        reply |= {k: e[k] for k in ("provider", "model", "cites", "short")}
                     case "text":
                         reply["content"] += e["text"]
                     case "done":
@@ -157,6 +182,9 @@ class Reply(Response):
                 reply["cut"] = True
             # Save before the last event, so the page can reload the chat as soon as it sees it.
             if reply["content"]:
+                # Keep only the parts the answer used, and how many it was given.
+                reply["given"], used = len(reply["cites"]), cited(reply["content"])
+                reply["cites"] = [c for c in reply["cites"] if c["n"] in used]
                 self.save(reply)
         if last:
             await line(last)
@@ -168,6 +196,7 @@ def create_app(store: Store, router: Router, *, demo: bool = False) -> FastAPI:
     app.add_middleware(Guard)
     # One reply at a time in each chat, so two answers can't overwrite each other.
     busy: set[str] = set()
+    files = Files(store)
 
     @app.exception_handler(StarletteHTTPException)
     async def failed(_, e):
@@ -176,6 +205,10 @@ def create_app(store: Store, router: Router, *, demo: bool = False) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def unreadable(_, e):
         return JSONResponse({"error": "Something in that request is missing or too long."}, 400)
+
+    @app.exception_handler(Unreadable)
+    async def not_read(_, e):
+        return JSONResponse({"error": str(e)}, 422)
 
     @app.exception_handler(Exception)
     async def broke(_, e):
@@ -220,6 +253,73 @@ def create_app(store: Store, router: Router, *, demo: bool = False) -> FastAPI:
         get_project(id)
         return get_chat(id, chat_id)
 
+    # ---------- files ----------
+
+    @app.get("/api/projects/{id}/files")
+    async def list_files(id: str):
+        get_project(id)
+        return await asyncio.to_thread(files.overview, id)
+
+    @app.post("/api/projects/{id}/files")
+    async def add_file(id: str, name: str, request: Request):
+        get_project(id)
+        return await asyncio.to_thread(files.add, id, name, await request.body())
+
+    @app.post("/api/projects/{id}/pages")
+    async def add_page(id: str, b: WebPage):
+        get_project(id)
+        return await asyncio.to_thread(files.add_page, id, b.url)
+
+    def get_source(id: str, source: str) -> None:
+        get_project(id)
+        if not files.source(id, source):
+            raise HTTPException(404)
+
+    @app.put("/api/projects/{id}/files/{source}")
+    async def pin_source(id: str, source: str, b: Pin):
+        get_source(id, source)
+        files.pin(id, source, b.pinned)
+        return {}
+
+    @app.delete("/api/projects/{id}/files/{source}")
+    async def remove_source(id: str, source: str):
+        get_source(id, source)
+        files.remove(id, source)
+        return {}
+
+    @app.get("/api/projects/{id}/files/{source}/original")
+    async def original(id: str, source: str):
+        get_project(id)
+        # Only PDFs are shown. Any other file could run as a page of the hub.
+        if file := files.original(id, source):
+            return FileResponse(file, media_type="application/pdf")
+        raise HTTPException(404)
+
+    @app.put("/api/projects/{id}/folder")
+    async def change_folder(id: str, b: FolderChange):
+        get_project(id)
+        if b.path is not None:
+            files.link(id, b.path)
+        if b.file is not None:
+            files.pin_file(id, b.file, b.pinned)
+        return await asyncio.to_thread(files.overview, id)
+
+    @app.post("/api/choose-folder")
+    async def choose_folder():
+        """Opens the Mac's own folder window. Browsers don't tell a page where a folder is."""
+        if sys.platform != "darwin":
+            return {"path": None}
+        script = 'POSIX path of (choose folder with prompt "Choose a folder for this project")'
+        run = await asyncio.create_subprocess_exec("osascript", "-e", script, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        try:
+            out, _ = await asyncio.wait_for(run.communicate(), 300)
+        except TimeoutError:
+            run.kill()
+            out = b""
+        return {"path": out.decode().strip()}
+
+    # ---------- answering ----------
+
     @app.post("/api/projects/{id}/ask")
     async def ask(id: str, b: Question):
         p = get_project(id)
@@ -243,7 +343,14 @@ def create_app(store: Store, router: Router, *, demo: bool = False) -> FastAPI:
 
         busy.add(chat["id"])
         system = CHAT_PROMPT.format(name=p["name"], notes=store.notes(id))
-        events = router.ask(choice=b.model, private=p["isPrivate"], system=system, history=list(messages))
+        # Old citation numbers would mean something else next to the new parts.
+        history = [{"role": m["role"], "content": re.sub(r" ?[\[【][\d,\s]+[\]】]", "", m["content"]) if m["role"] == "assistant" and m.get("cites") else m["content"]} for m in messages]
+        try:
+            reader = await asyncio.to_thread(files.reader, id, history)
+        except BaseException:
+            busy.discard(chat["id"])
+            raise
+        events = router.ask(choice=b.model, private=p["isPrivate"], system=system, history=history, files=reader)
         return Reply(events, chat=chat["id"], save=save, finished=lambda: busy.discard(chat["id"]))
 
     @app.post("/api/projects/{id}/draft")

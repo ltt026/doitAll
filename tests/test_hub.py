@@ -184,7 +184,7 @@ async def test_files_from_the_first_version_still_open(start):
 
 async def test_every_file_the_page_uses_is_there(start):
     async with start() as h:
-        files = ["/style.css", "/app.js", "/tower.js", "/scene.js", "/markdown.js"]
+        files = ["/style.css", "/app.js", "/tower.js", "/scene.js", "/files.js", "/markdown.js"]
         for season in range(4):
             files += [f"/scene/{size}{season}l_{part}.avif" for size in ("", "small/") for part in "dnfmz"]
             files += [f"/icons/fox{season}.png", f"/icons/fox{season}z.png"]

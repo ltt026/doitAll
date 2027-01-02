@@ -1,17 +1,27 @@
 // A small Markdown reader. Text is escaped first, so a model's reply can never add its own HTML.
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+let known = new Set(); // the citation numbers that exist for the reply being drawn
+
+const cite = (all, list) => {
+  const numbers = list.split(',').map(n => n.trim());
+  if (!numbers.every(n => known.has(n))) return all;
+  return numbers.map(n => `<button type="button" class="cite" data-cite="${n}" aria-label="Source ${n}">${n}</button>`).join('');
+};
+
 function inline(s) {
   return s.split(/(`[^`]+`)/).map(part => {
     if (/^`[^`]+`$/.test(part)) return `<code>${esc(part.slice(1, -1))}</code>`;
     return esc(part)
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+      .replace(/ ?[\[【](\d+(?:\s*,\s*\d+)*)[\]】]/g, cite)
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
   }).join('');
 }
 
-export function render(src) {
+export function render(src, cites = []) {
+  known = new Set(cites.map(c => String(c.n)));
   const out = [];
   let list = null, para = [];
   const endPara = () => { if (para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; };

@@ -37,6 +37,7 @@ class Fake:
 
     def __init__(self, plans):
         self.plans, self.calls, self.hung_up = plans, [], asyncio.Event()
+        self.pages, self.base = {}, ""
 
     async def handle(self, reader, writer):
         try:
@@ -46,7 +47,9 @@ class Fake:
             size = next((int(h.split(":")[1]) for h in head.split("\r\n") if h.startswith("content-length")), 0)
             data = json.loads(await reader.readexactly(size)) if size else None
             status, headers, body, plan = 200, {}, b"", {}
-            if path.endswith("/models"):
+            if path in self.pages:
+                headers, body = {"content-type": self.pages[path][0]}, self.pages[path][1]
+            elif path.endswith("/models"):
                 body = json.dumps({"data": [{"id": i} for i in LISTS[who]]}).encode()
             elif path.endswith("/api/tags"):
                 body = json.dumps(TAGS).encode()
@@ -109,6 +112,7 @@ def start(tmp_path):
         fake = Fake(plans)
         server = await asyncio.start_server(fake.handle, "127.0.0.1", 0)
         base = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        fake.base = base
         names = ("GEMINI", "GROQ", "OPENROUTER")
         settings = {f"{n}_API_KEY": "k" for n in names} | {f"{n}_URL": f"{base}/{n.lower()}" for n in (*names, "OLLAMA")}
         clock = SimpleNamespace(now=time.time())

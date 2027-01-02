@@ -11,20 +11,21 @@
 <div class="app" id="app">
   <aside id="side">
     <div class="brand"><button id="fox" title="New chat" aria-label="New chat"><img id="foxFace" alt="" width="32" height="32" src="/icons/fox0z.png"></button><button id="newChat" class="wide" hidden>New chat</button><small id="demo" hidden>Demo</small></div>
-    <div class="head"><h2>Projects</h2><button id="new" class="ghost">New project</button></div>
+    <div class="head"><h2>Projects</h2><button id="new" class="ghost icon" aria-label="New project" title="New project">+</button></div>
     <nav id="projects" aria-label="Projects"></nav>
-    <section class="limits"><h2>Free today</h2><ul id="limits"></ul></section>
+    <details class="limits" id="limitsBox"><summary>Free today</summary><ul id="limits"></ul></details>
   </aside>
   <main>
     <header>
       <button id="menu" class="ghost" aria-label="Projects" aria-expanded="false">Menu</button>
       <h1 id="title"></h1>
       <div id="tower" role="group" aria-label="Clock tower">
-        <div id="seasons" role="group" aria-label="Season"></div>
-        <span id="clock"><input type="range" id="hand" min="0" max="1439" step="15" aria-label="Time of day in the tower"><span id="time"></span></span>
+        <select id="season" aria-label="Season"></select>
+        <span id="clock"><input type="range" id="hand" min="0" max="1439" step="15" aria-label="Time of day in the tower"><span id="time" hidden></span></span>
         <button id="now" class="ghost" hidden>Back to now</button>
       </div>
       <label class="switch" id="privacy">Private<input type="checkbox" role="switch" id="private"></label>
+      <button id="filesBtn" class="ghost" aria-expanded="false">Files</button>
       <button id="notesBtn" class="ghost" aria-expanded="false">Notes</button>
     </header>
     <div id="log" aria-live="polite"></div>
@@ -36,22 +37,42 @@
       </div>
     </form>
   </main>
-  <section id="notes" hidden aria-label="Notes">
+  <section id="files" class="panel" hidden aria-label="Files">
+    <div class="head"><h2>Files</h2><button id="closeFiles" class="ghost">Close</button></div>
+    <div class="adders" role="group" aria-label="Add"><button id="addFile">+ Files</button><button id="addPage">+ Web page</button><button id="addFolder">+ Folder</button></div>
+    <p class="hint" id="filesNote" role="status" hidden></p>
+    <div id="fileList"></div>
+    <input type="file" id="picker" multiple hidden accept=".pdf,.docx,.pptx,.html,.htm,.txt,.md,.csv,.json,.py,.js,.ts,.tsx,.jsx,.java,.c,.h,.cpp,.rs,.go,.swift,.sql,.sh,.yaml,.yml,.toml,.tex,.r,.css,text/*">
+  </section>
+  <section id="notes" class="panel" hidden aria-label="Notes">
     <div class="head"><h2>Notes</h2><button id="closeNotes" class="ghost">Close</button></div>
-    <p id="notesHint">Every model reads these before it answers.</p>
+    <p id="notesHint" class="hint" role="status" hidden></p>
     <textarea id="notesText" aria-label="Project notes" spellcheck="false"></textarea>
     <div class="row">
-      <button id="draft" class="ghost">Draft from this chat</button>
+      <button id="draft" class="ghost" title="Write updated notes from this chat, for you to check">Draft</button>
       <button id="discard" class="ghost" hidden>Discard</button>
       <button id="save" class="main" disabled>Save</button>
     </div>
   </section>
 </div>
+<dialog id="ask1">
+  <form method="dialog">
+    <h2 id="askTitle"></h2>
+    <label><span id="askLabel"></span><input id="askInput" required autocomplete="off" spellcheck="false"></label>
+    <div class="row"><button type="button" id="askBrowse" class="ghost">Choose in Finder</button><span></span><button type="button" id="askCancel" class="ghost">Cancel</button><button class="main" id="askOk"></button></div>
+  </form>
+</dialog>
+<dialog id="quote">
+  <h2 id="quoteTitle"></h2>
+  <blockquote id="quoteText"></blockquote>
+  <div class="row"><a id="quoteOpen" target="_blank" rel="noreferrer">Open the page</a><span></span><button id="quoteClose" class="main">Close</button></div>
+</dialog>
+<div id="drop" hidden><p>Drop to add to this project</p></div>
 <dialog id="dialog">
   <form method="dialog" id="create">
     <h2>New project</h2>
     <label>Name<input id="name" maxlength="80" required autocomplete="off"></label>
-    <label class="switch"><span>Private<small>Only models on this Mac can read it</small></span><input type="checkbox" role="switch" id="newPrivate" checked></label>
+    <label class="switch"><span>Private, only on this Mac</span><input type="checkbox" role="switch" id="newPrivate" checked></label>
     <div class="row"><button type="button" id="cancel" class="ghost">Cancel</button><button class="main">Create</button></div>
   </form>
 </dialog>

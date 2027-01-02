@@ -33,9 +33,9 @@ try {
       $('time').textContent = clock(minutes);
       $('hand').value = minutes;
       $('hand').setAttribute('aria-valuetext', clock(minutes));
-      $('now').hidden = !byHand;
+      $('now').hidden = $('time').hidden = !byHand;
     },
-    onSeason: waiting => $('seasons').classList.toggle('waiting', waiting),
+    onSeason: waiting => $('season').classList.toggle('waiting', waiting),
     onLost: lost => document.body.classList.toggle('flat', lost),
   });
 } catch (e) { console.error(e); }
@@ -49,10 +49,11 @@ function setSeason(n) {
 }
 function drawSeason() {
   scene?.setSeason(season());
-  [...$('seasons').children].forEach((b, i) => b.setAttribute('aria-pressed', i === season()));
+  $('season').value = season();
   face();
 }
-$('seasons').append(...SEASONS.map((name, i) => Object.assign(document.createElement('button'), { type: 'button', textContent: name, onclick: () => setSeason(i) })));
+$('season').append(...SEASONS.map((name, i) => new Option(name, i)));
+$('season').onchange = e => setSeason(+e.target.value);
 $('now').onclick = () => { scene?.setTime(null); $('hand').focus({ preventScroll: true }); };
 $('hand').oninput = e => scene?.setTime(+e.target.value);
 $('hand').onfocus = () => scene?.lightHands($('hand').matches(':focus-visible'));

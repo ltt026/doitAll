@@ -1,5 +1,6 @@
 """Chooses which model answers, keeps count of free limits, and moves on when one runs out."""
 
+import asyncio
 import json
 import math
 import re
@@ -114,8 +115,11 @@ class Router:
 
     # ---------- answering ----------
 
-    async def ask(self, *, choice: str, private: bool, system: str, history: list[dict]) -> AsyncIterator[dict]:
-        """Yields skip, start, text and done events. Raises ProviderError if nothing could answer."""
+    async def ask(self, *, choice: str, private: bool, system: str, history: list[dict], files=None) -> AsyncIterator[dict]:
+        """Yields skip, start, text and done events. Raises ProviderError if nothing could answer.
+
+        `files` picks the parts of the project's files that fit in a number of tokens.
+        """
         auto = choice == "auto"
         want_provider, _, want_model = choice.partition(":")
         if auto:
@@ -135,7 +139,13 @@ class Router:
                 model = self.best(p, found.models)
             else:
                 model = next((m.id for m in found.models if m.id == want_model), None)
-            prompt = fit(system, history, p.budget)
+            full, cites, short = system, [], []
+            if files and model:
+                # Files get up to 60% of what's left, so the conversation still fits beside them.
+                room = int((p.budget - estimate(system) - estimate(history[-1]["content"])) * 0.6)
+                extra, cites, short = await asyncio.to_thread(files, room)
+                full += extra
+            prompt = fit(full, history, p.budget)
             why = self.blocked(p, model, found, prompt)
 
             if not why:
@@ -147,7 +157,7 @@ class Router:
                         if part.text:
                             if not started:
                                 started = True
-                                yield {"type": "start", "provider": p.name, "model": model, "dropped": dropped}
+                                yield {"type": "start", "provider": p.name, "model": model, "dropped": dropped, "cites": cites, "short": short}
                             yield {"type": "text", "text": part.text}
                         cut = cut or part.cut
                         tokens = part.tokens or tokens
